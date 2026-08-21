@@ -14,6 +14,14 @@ Domain → Research → Profil → Signale → ICP Score → Top-3 Pains (mit Co
        → Human Approval
 ```
 
+**Methode: HK Proof-Outbound.** Weniger Kontakte, mehr Beweis:
+
+```
+ICP FILTER → TRIGGER RADAR (nur mit Why-now) → PROCESS X-RAY (/x-ray/<domain>)
+→ PERSONALIZED DEMO (/demo/<domain>) → MICRO CTA („Correct our AI“)
+→ REPLY → DIAGNOSE → MEETING → PLAY-LEARNING (Trigger+Pain+CTA+Kanal → Score)
+```
+
 ## Quickstart
 
 ```bash

@@ -8,7 +8,9 @@ import type {
   ResearchResult,
   ResearchSignal,
   SalesTask,
+  TriggerEvent,
 } from "../types";
+import { WHY_NOW_RELEVANCE_THRESHOLD } from "../types";
 import type { RawResearch, ResearchProvider } from "./provider";
 import { MockResearchProvider } from "./mock-provider";
 import { ClaudeResearchProvider } from "./claude-provider";
@@ -103,6 +105,20 @@ export function assembleResearchResult(domainInput: string, raw: RawResearch): R
 
   const primaryContact = contacts.find((c) => c.isDecisionMaker) ?? contacts[0] ?? null;
 
+  const triggers: TriggerEvent[] = (raw.triggers ?? []).map((t) => ({
+    id: id("trg"),
+    companyId,
+    triggerId: t.triggerId,
+    title: t.title,
+    detail: t.detail,
+    detectedAt: t.detectedAt,
+    relevance: Math.round(Math.min(100, Math.max(0, t.relevance))),
+    angle: t.angle,
+    source: t.source,
+  }));
+
+  const hasWhyNow = triggers.some((t) => t.relevance >= WHY_NOW_RELEVANCE_THRESHOLD);
+
   const drafts: OutreachDraft[] = raw.drafts.map((d) => ({
     id: id("dr"),
     companyId,
@@ -124,9 +140,11 @@ export function assembleResearchResult(domainInput: string, raw: RawResearch): R
       contactId: primaryContact?.id ?? null,
       title: `Sales Case prüfen: ${company.name}`,
       detail:
-        score.total >= 65
-          ? `Score ${score.total}/100 (Prio ${score.priority}). Entwürfe reviewen, Kanalplan starten: ${raw.channelPlan.archetype}.`
-          : `Score ${score.total}/100 — unter Schwelle 65. Kein Outreach; nur beobachten oder verwerfen.`,
+        score.total < 65
+          ? `Score ${score.total}/100 — unter Schwelle 65. Kein Outreach; nur beobachten oder verwerfen.`
+          : hasWhyNow
+            ? `Score ${score.total}/100 (Prio ${score.priority}), Why-now vorhanden: ${triggers[0]?.title}. Entwürfe reviewen, Kanalplan starten: ${raw.channelPlan.archetype}.`
+            : `Score ${score.total}/100 — aber KEIN Why-now-Trigger. Auf Trigger Radar lassen, nicht anschreiben.`,
       dueAt: null,
       status: "open",
       createdAt: now,
@@ -143,7 +161,23 @@ export function assembleResearchResult(domainInput: string, raw: RawResearch): R
     channelPlan: { companyId, ...raw.channelPlan },
     drafts,
     tasks,
+    triggers,
   };
+}
+
+/** Outreach ist nur freigeschaltet mit Score ≥ 65 UND mindestens einem Why-now-Trigger. */
+export function outreachUnlocked(result: Pick<ResearchResult, "score" | "triggers">): {
+  unlocked: boolean;
+  reason: string | null;
+} {
+  if (result.score.total < 65) {
+    return { unlocked: false, reason: `Score ${result.score.total} unter Schwelle 65` };
+  }
+  const hasWhyNow = result.triggers.some((t) => t.relevance >= WHY_NOW_RELEVANCE_THRESHOLD);
+  if (!hasWhyNow) {
+    return { unlocked: false, reason: "Kein Why-now-Trigger — Account bleibt auf dem Trigger Radar" };
+  }
+  return { unlocked: true, reason: null };
 }
 
 export async function runResearch(domainInput: string, provider?: ResearchProvider): Promise<ResearchResult> {

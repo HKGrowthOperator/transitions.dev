@@ -11,6 +11,7 @@ const NAV: { section: string; items: { href: string; label: string; soon?: strin
       { href: "/accounts", label: "Accounts" },
       { href: "/contacts", label: "Contacts" },
       { href: "/research", label: "Research" },
+      { href: "/triggers", label: "Trigger Radar" },
     ],
   },
   {
@@ -25,6 +26,7 @@ const NAV: { section: string; items: { href: string; label: string; soon?: strin
   {
     section: "Steuerung",
     items: [
+      { href: "/plays", label: "Plays" },
       { href: "/analytics", label: "Analytics", soon: "V3" },
       { href: "/suppression", label: "Suppression" },
       { href: "/settings", label: "Settings" },

@@ -274,6 +274,78 @@ export interface ReplyClassification {
 }
 
 // ---------------------------------------------------------------------------
+// Trigger Radar — Outreach nur bei einem „Why now“
+// ---------------------------------------------------------------------------
+
+/** Katalog-IDs der Why-now-Trigger (siehe lib/triggers/catalog.ts). */
+export type TriggerId =
+  | "hiring-dispatcher"
+  | "hiring-commercial"
+  | "hiring-project-lead"
+  | "hiring-calculator"
+  | "growth"
+  | "new-location"
+  | "hiring-surge"
+  | "new-production"
+  | "new-management"
+  | "erp-digitalization"
+  | "qm-role"
+  | "new-service-unit"
+  | "hiring-field-staff";
+
+export interface TriggerEvent {
+  id: Id;
+  companyId: Id;
+  triggerId: TriggerId;
+  /** z. B. „Kaufmännischer Mitarbeiter für Auftragsabwicklung gesucht“ */
+  title: string;
+  detail: string;
+  /** Wann das Signal öffentlich wurde (z. B. Veröffentlichungsdatum der Anzeige) */
+  detectedAt: string;
+  /** 0–100: Wie stark spricht dieser Trigger für unser Produkt — jetzt? */
+  relevance: number;
+  /** Produktspezifischer Gesprächsanlass (nie „wir ersetzen Ihren Mitarbeiter“) */
+  angle: string;
+  source: Source;
+}
+
+/**
+ * Ohne mindestens einen Trigger über dieser Relevanz bleibt Outreach gesperrt —
+ * gute ICPs ohne Why-now landen auf Beobachtung, nicht in der Sequenz.
+ */
+export const WHY_NOW_RELEVANCE_THRESHOLD = 60;
+
+// ---------------------------------------------------------------------------
+// Process X-Ray — „Correct our AI“-Feedback
+// ---------------------------------------------------------------------------
+
+export interface XrayFeedback {
+  id: Id;
+  companyId: Id;
+  /** Gewählte Antwort: eine der drei Hypothesen — oder "none" („trifft alles nicht zu“) */
+  choice: PainCatalogId | "none";
+  createdAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Play-Learning-System — Trigger + Pain + CTA + Kanal → gemessene Wirkung
+// ---------------------------------------------------------------------------
+
+export interface Play {
+  id: Id;
+  triggerId: TriggerId | null; // null = kein Trigger (Vergleichsgruppe)
+  painId: PainCatalogId | null;
+  cta: string;
+  channel: Channel;
+  contacts: number;
+  replies: number;
+  positiveReplies: number;
+  meetings: number;
+}
+
+export type PlayVerdict = "amplify" | "observe" | "retire";
+
+// ---------------------------------------------------------------------------
 // Research-Ergebnis (Pipeline-Output)
 // ---------------------------------------------------------------------------
 
@@ -287,4 +359,5 @@ export interface ResearchResult {
   channelPlan: ChannelPlan;
   drafts: OutreachDraft[];
   tasks: SalesTask[];
+  triggers: TriggerEvent[];
 }

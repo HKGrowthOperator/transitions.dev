@@ -600,3 +600,245 @@ label.field {
   color: var(--accent);
   font-size: 12px;
 }
+
+/* ---- Öffentliche Seiten: Process X-Ray & Mini-Demo ---- */
+
+.public-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 20px 80px;
+}
+
+.public-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 36px;
+  color: var(--ink-faint);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.xray-title {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.xray-subtitle {
+  font-size: 13px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-top: 6px;
+  font-weight: 700;
+}
+
+.xray-divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 28px 0;
+}
+
+.xray-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.xray-leak {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-raised);
+  padding: 20px 22px;
+  margin-top: 16px;
+}
+
+.xray-leak-ordinal {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-faint);
+}
+
+.xray-leak-stage {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+}
+
+.xray-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.xray-bar .meter {
+  flex: 1;
+  height: 10px;
+}
+
+.xray-bar .pct {
+  font-family: var(--mono);
+  font-weight: 700;
+  color: var(--info);
+  min-width: 44px;
+  text-align: right;
+}
+
+.xray-reasons {
+  margin-top: 10px;
+  color: var(--ink-dim);
+  font-size: 13px;
+}
+
+.xray-reasons li {
+  list-style: none;
+  padding: 2px 0;
+}
+
+.xray-reasons li::before {
+  content: "→ ";
+  color: var(--accent);
+}
+
+.xray-disclaimer {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  color: var(--ink-dim);
+  font-size: 13px;
+  margin-top: 20px;
+}
+
+/* Prozess-Fluss („So könnte Ihr Ablauf aussehen“) */
+
+.flow {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  margin-top: 18px;
+}
+
+.flow-step {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ink-dim);
+  text-transform: uppercase;
+}
+
+.flow-arrow {
+  color: var(--accent);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.order-card {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+  padding: 16px 18px;
+  font-family: var(--mono);
+  font-size: 13px;
+  width: 100%;
+  max-width: 340px;
+  margin: 6px 0;
+}
+
+.order-card .head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: var(--ink);
+}
+
+.order-card .row {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  color: var(--ink-dim);
+}
+
+.order-card .row b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.order-card .warn-line {
+  margin-top: 10px;
+  color: var(--warn);
+}
+
+/* Correct our AI */
+
+.correct-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-width: 560px) {
+  .correct-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.correct-btn {
+  border: 1px solid var(--border-strong);
+  background: var(--bg-raised);
+  color: var(--ink);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font);
+}
+
+.correct-btn:hover {
+  border-color: var(--accent);
+  background: var(--bg-hover);
+}
+
+/* Demo-Dashboard */
+
+.demo-topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 14px;
+  margin-bottom: 20px;
+}
+
+.demo-logo {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.demo-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.demo-banner {
+  background: color-mix(in srgb, var(--info) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--info) 35%, transparent);
+  color: var(--ink-dim);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+  font-size: 12px;
+  margin-bottom: 22px;
+}

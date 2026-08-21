@@ -5,11 +5,14 @@ import type {
   Contact,
   DraftStatus,
   OutreachDraft,
+  Play,
   ResearchResult,
   SalesTask,
   SuppressionEntry,
   SuppressionScope,
   TaskStatus,
+  TriggerEvent,
+  XrayFeedback,
 } from "../types";
 import type { AccountBundle, Store } from "./store";
 
@@ -24,6 +27,9 @@ import type { AccountBundle, Store } from "./store";
 interface DbState {
   results: ResearchResult[];
   suppression: SuppressionEntry[];
+  xrayFeedback: XrayFeedback[];
+  extraTasks: SalesTask[];
+  plays: Play[];
   seeded: boolean;
 }
 
@@ -31,16 +37,67 @@ const globalState = globalThis as unknown as { __hkOutboundDb?: DbState };
 
 function state(): DbState {
   if (!globalState.__hkOutboundDb) {
-    globalState.__hkOutboundDb = { results: [], suppression: [], seeded: false };
+    globalState.__hkOutboundDb = {
+      results: [],
+      suppression: [],
+      xrayFeedback: [],
+      extraTasks: [],
+      plays: [],
+      seeded: false,
+    };
   }
   return globalState.__hkOutboundDb;
 }
+
+/**
+ * Seed-Plays: zwei kontrastierende Beispiele, damit das Play-Learning von
+ * Anfang an zeigt, wie Trigger+Pain+CTA+Kanal verglichen werden. Die Zahlen
+ * sind Demo-Daten — echte Zähler schreibt V2 aus Touches und Replies fort.
+ */
+const SEED_PLAYS: Play[] = [
+  {
+    id: "play_seed_1",
+    triggerId: "hiring-commercial",
+    painId: "internal-handover",
+    cta: "„Welche der drei Annahmen ist bei Ihnen am ehesten falsch?“",
+    channel: "linkedin",
+    contacts: 126,
+    replies: 31,
+    positiveReplies: 14,
+    meetings: 8,
+  },
+  {
+    id: "play_seed_2",
+    triggerId: "growth",
+    painId: null,
+    cta: "Generische Automatisierungs-Nachricht + Terminanfrage",
+    channel: "email",
+    contacts: 183,
+    replies: 7,
+    positiveReplies: 2,
+    meetings: 1,
+  },
+  {
+    id: "play_seed_3",
+    triggerId: "hiring-dispatcher",
+    painId: "employee-assignment",
+    cta: "„Soll ich Ihnen die Prozessskizze schicken?“",
+    channel: "linkedin",
+    contacts: 18,
+    replies: 5,
+    positiveReplies: 3,
+    meetings: 1,
+  },
+];
 
 const SEED_DOMAINS = [
   "mueller-maschinenbau.de",
   "kummer-werkzeugbau.de",
   "schreinerei-brandt.de",
   "elektro-hoffmann-gmbh.de",
+  // Guter ICP OHNE Why-now-Trigger — demonstriert den Beobachtungs-Zweig
+  // des Trigger Radars (Outreach bleibt gesperrt).
+  "anlagenbau-peters.de",
 ];
 
 async function ensureSeed(): Promise<void> {
@@ -56,6 +113,8 @@ async function ensureSeed(): Promise<void> {
 
   // Beispiel für ein aktives Domain-Opt-out, damit die Suppression-Ansicht
   // und das E-Mail-Gate von Anfang an demonstrierbar sind.
+  s.plays = [...SEED_PLAYS];
+
   s.suppression.push({
     id: "sup_seed_1",
     scope: "domain",
@@ -77,6 +136,7 @@ function bundleOf(r: ResearchResult): AccountBundle {
     channelPlan: r.channelPlan,
     drafts: r.drafts,
     tasks: r.tasks,
+    triggers: r.triggers,
   };
 }
 
@@ -96,6 +156,12 @@ export class MemoryStore implements Store {
   async getAccountBundle(companyId: string): Promise<AccountBundle | null> {
     await ensureSeed();
     const r = state().results.find((x) => x.company.id === companyId);
+    return r ? bundleOf(r) : null;
+  }
+
+  async getAccountBundleByDomain(domain: string): Promise<AccountBundle | null> {
+    await ensureSeed();
+    const r = state().results.find((x) => x.company.domain === domain);
     return r ? bundleOf(r) : null;
   }
 
@@ -133,21 +199,62 @@ export class MemoryStore implements Store {
 
   async listTasks(): Promise<SalesTask[]> {
     await ensureSeed();
-    return state()
-      .results.flatMap((r) => r.tasks)
-      .sort((a, b) => (a.status === b.status ? 0 : a.status === "open" ? -1 : 1));
+    const s = state();
+    return [...s.results.flatMap((r) => r.tasks), ...s.extraTasks].sort((a, b) =>
+      a.status === b.status ? b.createdAt.localeCompare(a.createdAt) : a.status === "open" ? -1 : 1,
+    );
+  }
+
+  async addTask(task: Omit<SalesTask, "id" | "createdAt" | "status">): Promise<SalesTask> {
+    await ensureSeed();
+    const created: SalesTask = {
+      ...task,
+      id: `task_${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`,
+      status: "open",
+      createdAt: new Date().toISOString(),
+    };
+    state().extraTasks.push(created);
+    return created;
   }
 
   async updateTaskStatus(taskId: string, status: TaskStatus): Promise<SalesTask | null> {
     await ensureSeed();
-    for (const r of state().results) {
-      const task = r.tasks.find((t) => t.id === taskId);
-      if (task) {
+    for (const task of [...state().results.flatMap((r) => r.tasks), ...state().extraTasks]) {
+      if (task.id === taskId) {
         task.status = status;
         return task;
       }
     }
     return null;
+  }
+
+  async listTriggers(): Promise<TriggerEvent[]> {
+    await ensureSeed();
+    return state()
+      .results.flatMap((r) => r.triggers)
+      .sort((a, b) => b.relevance - a.relevance);
+  }
+
+  async addXrayFeedback(feedback: Omit<XrayFeedback, "id" | "createdAt">): Promise<XrayFeedback> {
+    await ensureSeed();
+    const created: XrayFeedback = {
+      ...feedback,
+      id: `xf_${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`,
+      createdAt: new Date().toISOString(),
+    };
+    state().xrayFeedback.push(created);
+    return created;
+  }
+
+  async listXrayFeedback(companyId?: string): Promise<XrayFeedback[]> {
+    await ensureSeed();
+    const all = state().xrayFeedback;
+    return companyId ? all.filter((f) => f.companyId === companyId) : [...all];
+  }
+
+  async listPlays(): Promise<Play[]> {
+    await ensureSeed();
+    return [...state().plays];
   }
 
   async listSuppression(): Promise<SuppressionEntry[]> {

@@ -133,6 +133,37 @@ export class MockResearchProvider implements ResearchProvider {
           source: src("website:/kontakt", "Kontaktformular + info@-Adresse"),
         },
       ],
+      triggers:
+        // Etwa jede vierte Firma hat KEINEN Why-now-Trigger — sie bleibt auf
+        // Beobachtung. Genau das soll das Radar demonstrieren.
+        seed % 4 === 2
+          ? []
+          : [
+              {
+                triggerId: "hiring-commercial",
+                title: "Kaufmännischer Mitarbeiter für Auftragsabwicklung gesucht",
+                detail: `Stellenanzeige, veröffentlicht vor ${1 + (seed % 6)} Tagen. Auftragsabwicklung wird wahrscheinlich personell skaliert.`,
+                detectedAt: now,
+                relevance: 82 + (seed % 10),
+                angle:
+                  "Nicht „wir ersetzen Ihren Mitarbeiter“ — sondern: Bevor Sie zusätzliche Kapazität für administrative Übergaben aufbauen, könnte es interessant sein zu prüfen, welcher Teil davon automatisierbar ist.",
+                source: src("jobs:indeed", "„Kaufmännischer Mitarbeiter Auftragsabwicklung (m/w/d)“"),
+              },
+              ...(seed % 3 === 0
+                ? [
+                    {
+                      triggerId: "hiring-field-staff" as const,
+                      title: "Monteure für den Außendienst gesucht",
+                      detail: "Mehr Montage-Einsätze bedeuten mehr Übergaben zwischen Büro und Baustelle.",
+                      detectedAt: now,
+                      relevance: 68,
+                      angle:
+                        "Mehr Leute draußen heißt mehr Zeiten, Status und Rückfragen — wie kommen die heute zurück ins Büro?",
+                      source: src("website:/karriere", "„Monteur (m/w/d) im Außendienst“"),
+                    },
+                  ]
+                : []),
+            ],
       dimensions: [
         {
           dimension: "icpFit",

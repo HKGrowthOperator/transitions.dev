@@ -5,6 +5,7 @@ import type {
   PainCatalogId,
   ScoreDimension,
   Source,
+  TriggerId,
 } from "../types";
 
 /**
@@ -83,9 +84,21 @@ export interface RawDraft {
   message: string;
 }
 
+export interface RawTrigger {
+  triggerId: TriggerId;
+  title: string;
+  detail: string;
+  detectedAt: string;
+  relevance: number; // 0..100
+  angle: string;
+  source: Source;
+}
+
 export interface RawResearch {
   profile: RawCompanyProfile;
   signals: RawSignal[];
+  /** Why-now-Ereignisse — leer, wenn es keinen echten Anlass gibt */
+  triggers: RawTrigger[];
   dimensions: RawDimension[];
   painCandidates: RawPainCandidate[];
   contacts: RawContact[];

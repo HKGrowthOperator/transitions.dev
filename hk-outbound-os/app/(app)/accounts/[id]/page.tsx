@@ -7,7 +7,9 @@ import { PainList } from "@/components/accounts/PainList";
 import { DraftActions } from "@/components/outreach/DraftActions";
 import { DIMENSION_LABELS } from "@/lib/scoring/icp";
 import { emailSendEnabled } from "@/lib/compliance/email-gate";
-import { SCORE_ACTION_THRESHOLD } from "@/lib/types";
+import { outreachUnlocked } from "@/lib/research/engine";
+import { triggerById } from "@/lib/triggers/catalog";
+import { SCORE_ACTION_THRESHOLD, WHY_NOW_RELEVANCE_THRESHOLD } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
@@ -17,9 +19,12 @@ export default async function AccountDetailPage(ctx: { params: Promise<{ id: str
   const bundle = await store.getAccountBundle(id);
   if (!bundle) notFound();
 
-  const { company, score, signals, pains, contacts, angle, channelPlan, drafts } = bundle;
+  const { company, score, signals, pains, contacts, angle, channelPlan, drafts, triggers } = bundle;
   const suppression = await store.listSuppression();
-  const actionable = (score?.total ?? 0) >= SCORE_ACTION_THRESHOLD;
+  const gate = score
+    ? outreachUnlocked({ score, triggers })
+    : { unlocked: false, reason: "Noch kein Score" };
+  const actionable = gate.unlocked;
 
   return (
     <>
@@ -34,7 +39,7 @@ export default async function AccountDetailPage(ctx: { params: Promise<{ id: str
             {score ? <PriorityPill priority={score.priority} /> : null}
             <span className="pill">{company.city ?? "Standort unbekannt"}</span>
             <span className="pill">{company.employeeEstimate ?? "?"} Mitarbeiter (geschätzt)</span>
-            {!actionable ? <span className="pill bad">Unter Schwelle — kein Outreach</span> : null}
+            {!actionable ? <span className="pill bad">Outreach gesperrt: {gate.reason}</span> : <span className="pill good">Why-now vorhanden</span>}
           </div>
         </div>
         <ScoreRing value={score?.total ?? 0} size={92} />
@@ -43,6 +48,50 @@ export default async function AccountDetailPage(ctx: { params: Promise<{ id: str
       <div className="grid-2">
         {/* Linke Spalte: Warum diese Firma */}
         <div className="stack">
+          <section className="card">
+            <div className="card-title">Why now — Trigger</div>
+            {triggers.length === 0 ? (
+              <p className="muted">
+                Kein Why-now-Trigger erkannt. Der Account bleibt auf dem Trigger Radar und
+                wird nicht angeschrieben — egal wie gut der Score ist.
+              </p>
+            ) : (
+              triggers.map((t) => (
+                <div key={t.id} style={{ padding: "10px 0", borderBottom: "1px solid var(--border)" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                    <strong>{t.title}</strong>
+                    <span className="mono" style={{ color: t.relevance >= WHY_NOW_RELEVANCE_THRESHOLD ? "var(--good)" : "var(--ink-faint)" }}>
+                      {t.relevance}
+                    </span>
+                  </div>
+                  <div className="muted" style={{ fontSize: 13 }}>{t.detail}</div>
+                  <div className="pain-source" style={{ marginTop: 4 }}>
+                    {triggerById(t.triggerId).label} · Quelle: {t.source.ref}
+                  </div>
+                </div>
+              ))
+            )}
+          </section>
+
+          <section className="card">
+            <div className="card-title">Proof-Assets für den Empfänger</div>
+            <p className="muted" style={{ fontSize: 13, marginBottom: 10 }}>
+              Diese Links gehen in die Nachricht — der Empfänger sieht seine Analyse und
+              seine Demo, keine Präsentation:
+            </p>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <a className="btn" href={`/x-ray/${company.domain}`} target="_blank">
+                Process X-Ray öffnen
+              </a>
+              <a className="btn" href={`/demo/${company.domain}`} target="_blank">
+                Mini-Demo öffnen
+              </a>
+            </div>
+            <p className="faint mono" style={{ fontSize: 11, marginTop: 10 }}>
+              /x-ray/{company.domain} · /demo/{company.domain}
+            </p>
+          </section>
+
           <section className="card">
             <div className="card-title">Why this company</div>
             <table className="data">
@@ -161,8 +210,9 @@ export default async function AccountDetailPage(ctx: { params: Promise<{ id: str
         <div className="card-title">Outreach-Entwürfe — Freigabe durch Vertrieb</div>
         {!actionable ? (
           <div className="note" style={{ marginBottom: 12 }}>
-            <b>Score unter {SCORE_ACTION_THRESHOLD}:</b> Entwürfe bleiben gesperrt, bis der
-            Account neu bewertet wird.
+            <b>Outreach gesperrt:</b> {gate.reason}. Entwürfe bleiben inaktiv, bis Score
+            (≥ {SCORE_ACTION_THRESHOLD}) und ein Why-now-Trigger
+            (Relevanz ≥ {WHY_NOW_RELEVANCE_THRESHOLD}) zusammenkommen.
           </div>
         ) : null}
         {drafts.map((d) => (

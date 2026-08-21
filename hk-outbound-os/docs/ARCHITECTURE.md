@@ -34,6 +34,36 @@ OUTBOUND ANALYTICS (V3/V4)
 Querschnitt über alles: **Compliance** (`lib/compliance/`) — Global Suppression und
 E-Mail-Gate werden an jeder Stelle geprüft, die Outreach vorbereitet oder freigibt.
 
+## HK Proof-Outbound
+
+Die Methode über dem System: Wir gewinnen nicht durch mehr Nachrichten, sondern durch
+weniger Kontakte mit mehr Beweis. Vier Bausteine setzen das um:
+
+1. **Trigger Radar** (`lib/triggers/`, `/triggers`) — Outreach nur bei einem Why-now.
+   13 produktspezifische Trigger (Disponent gesucht, kaufmännische Stelle, neue
+   Niederlassung, neuer GF, ERP-Projekt, …). Ohne Trigger mit Relevanz ≥ 60 bleibt
+   ein Account auf Beobachtung — egal wie gut der Score ist. Das Gate ist Code
+   (`outreachUnlocked` in `lib/research/engine.ts`): Score ≥ 65 **und** Why-now.
+2. **Process X-Ray** (`lib/xray/`, öffentlich unter `/x-ray/[domain]`) — statt Cold
+   Mail bekommt der Empfänger einen Link auf seine Mini-Analyse: öffentlich erkennbare
+   Struktur, 3 mögliche Prozesslecks mit Confidence-Balken und „Warum wir das
+   vermuten“, der Hypothesen-Disclaimer, sein Ablauf als Skizze mit seinem Firmennamen,
+   der interaktive €-Process-Leak-Rechner (ASSUMPTION/SOURCE/CALCULATION/CONFIDENCE,
+   alle Werte korrigierbar) und der „Correct our AI“-Antwortblock. Jede Antwort — auch
+   „trifft alles nicht zu“ — erzeugt einen Sales Task: ab da existiert Kommunikation.
+3. **Personalisierte Mini-Demo** (öffentlich unter `/demo/[domain]`) — „We already
+   built it“: ein Operations-Dashboard mit dem Namen des Zielunternehmens und klar
+   gekennzeichneten Demo-Daten (laufende Aufträge, gefährdet, Soll/Ist,
+   Zeitüberschreitungs-Warnung). Der Empfänger sieht sein Unternehmen im Produkt.
+4. **Play-Learning-System** (`lib/plays/`, `/plays`) — ein Play ist die Kombination
+   Trigger + Pain + CTA + Kanal. Play Score (erklärbare Formel aus Reply-, Positive-
+   und Meeting-Rate, Mindeststichprobe 25) sortiert schlechte Plays automatisch aus
+   („Aussortiert“) und verstärkt gute. V1 hält die Zähler manuell/Seed; V2 schreibt
+   sie aus Touches und Reply-Klassifikation fort.
+
+Die öffentlichen Seiten liegen in der Route-Group `app/(public)` (ohne interne
+Navigation, eigenes Layout); die interne App in `app/(app)` mit Sidebar.
+
 ## Schichten
 
 ```
@@ -43,6 +73,9 @@ lib/db/ (Store)         Interface; MemoryStore (V1-Default) | SupabaseStore (V1.
 lib/research/           ResearchProvider-Interface; Mock- und Claude-Implementierung
 lib/scoring/            HK Lead Score: Gewichte 30/25/20/15/10, Schwelle 65, Prio A/B/C
 lib/pain-engine/        Pain-Katalog (15 Einträge) + Ranking-Regeln
+lib/triggers/           Why-now-Katalog (13 Trigger) für das Trigger Radar
+lib/xray/               Process X-Ray: Leak-Aufbereitung + €-Leak-Rechner
+lib/plays/              Play-Learning: Score-Formel + Verdicts (amplify/observe/retire)
 lib/compliance/         Suppression (contact/company/domain) + § 7 UWG E-Mail-Gate
 lib/reply-engine/       Reply-Klassifikation (V2; Heuristik als Vertrag/Fallback)
 lib/crm/                CrmAdapter-Interface (HubSpot in V3; Noop bis dahin)
@@ -68,6 +101,10 @@ und `lib/scoring/icp.ts`. So bleiben Scores testbar und vergleichbar.
 | `/accounts/[id]` | 2 Accounts | Sales Case: Why this company, Score-Breakdown, Top-3 Pains, Entscheider, Angle, Kanalplan, Drafts |
 | `/contacts` | 3 Contacts | Kontakte mit Kanälen, E-Mail-Status und Live-Gate-Anzeige |
 | `/research` | 4 Research | Domain-Intake (V1-Kernflow) + Pain-Katalog |
+| `/triggers` | Trigger Radar | Why-now-Ereignisse, Beobachtungsliste, Trigger-Katalog |
+| `/plays` | Play-Learning | Play-Ranking mit Score + KPI-Leiter |
+| `/x-ray/[domain]` | öffentlich | Process X-Ray für den Empfänger (Leaks, Skizze, €-Rechner, Correct our AI) |
+| `/demo/[domain]` | öffentlich | Personalisierte Mini-Demo („We already built it“, Demo-Daten) |
 | `/outreach` | 7 Outreach | Draft-Review: Freigeben / Verwerfen / Copy / Mark as sent |
 | `/inbox` | — (V2) | Reply-Intelligence-Vorschau |
 | `/tasks` | 8 Tasks | Sales Tasks (offen/erledigt) |
@@ -84,6 +121,7 @@ und `lib/scoring/icp.ts`. So bleiben Scores testbar und vergleichbar.
 | `/api/outreach/[id]` | PATCH | Draft-Status (approved/rejected/sent_manually) |
 | `/api/tasks/[id]` | PATCH | Task-Status |
 | `/api/suppression` | POST/DELETE | Suppression-Einträge (DELETE nur für Tippfehler-Korrektur) |
+| `/api/xray/[domain]/feedback` | POST | „Correct our AI“-Antwort → XrayFeedback + Sales Task |
 
 ## Komponenten-Architektur
 

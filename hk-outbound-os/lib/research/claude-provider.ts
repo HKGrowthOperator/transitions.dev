@@ -43,7 +43,15 @@ Regeln:
 5. Verkaufe nie "KI-Automatisierung" als Angle — formuliere den Nutzen in
    Prozess-Transparenz zwischen Auftrag, Ausführung, Kosten und Rechnung.
 6. E-Mail-Entwürfe sind IMMER als "nur nach Permission versendbar" zu verstehen.
-7. Antworte AUSSCHLIESSLICH mit einem JSON-Objekt nach dem RawResearch-Schema,
+7. Suche aktiv nach Why-now-Triggern (triggerId aus diesem Katalog):
+   hiring-dispatcher, hiring-commercial, hiring-project-lead, hiring-calculator,
+   growth, new-location, hiring-surge, new-production, new-management,
+   erp-digitalization, qm-role, new-service-unit, hiring-field-staff.
+   Ohne belegbaren Trigger: triggers = [] — das System schreibt dann NICHT an.
+   Der angle eines Triggers lautet nie "wir ersetzen Ihren Mitarbeiter",
+   sondern immer in Richtung: "Bevor Sie zusätzliche Kapazität für
+   administrative Übergaben aufbauen, prüfen, welcher Teil automatisierbar ist."
+8. Antworte AUSSCHLIESSLICH mit einem JSON-Objekt nach dem RawResearch-Schema,
    ohne Markdown, ohne Erklärtext.`;
 
 function buildUserPrompt(domain: string): string {
@@ -58,6 +66,9 @@ Antwortformat (RawResearch, exakt diese Struktur):
     "socialChannels": [{ "channel": "linkedin"|"instagram"|"email"|"phone"|"website", "url": string, "active": boolean }] },
   "signals": [{ "type": "hiring"|"growth"|"digitalization"|"process"|"social"|"other",
     "title": string, "detail": string,
+    "source": { "ref": string, "excerpt": string, "retrievedAt": string } }],
+  "triggers": [{ "triggerId": string, "title": string, "detail": string,
+    "detectedAt": string, "relevance": number, "angle": string,
     "source": { "ref": string, "excerpt": string, "retrievedAt": string } }],
   "dimensions": [{ "dimension": "icpFit"|"processComplexity"|"automationPotential"|"buyingSignals"|"decisionMakerAccess",
     "ratio": number, "rationale": string }],

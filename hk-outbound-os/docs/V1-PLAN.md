@@ -21,6 +21,16 @@ Case zurückbekommen — mit Human Approval als einzigem Weg nach draußen.
 - [x] Reply-Engine als Vertrag/Heuristik (Vorschau unter `/inbox`)
 - [x] CRM-Adapter-Interface (Noop-Implementierung)
 
+**HK Proof-Outbound (zweite Iteration, ebenfalls umgesetzt):**
+
+- [x] Trigger Radar: 13-Trigger-Katalog, Why-now-Gate (Score ≥ 65 UND Trigger ≥ 60), Beobachtungsliste, `/triggers`
+- [x] Process X-Ray Generator: öffentliche Analyse-Seite `/x-ray/[domain]` mit Leaks + Confidence, Prozess-Skizze mit Firmenname, Hypothesen-Disclaimer
+- [x] „Correct our AI“: Antwort-Buttons auf der X-Ray-Seite → Feedback + automatischer Sales Task
+- [x] € Process Leak: interaktiver Rechner mit ASSUMPTION/SOURCE/CALCULATION/CONFIDENCE, ±25 % Unsicherheitsband
+- [x] Personalisierte Mini-Demo `/demo/[domain]` („We already built it“, klar markierte Demo-Daten)
+- [x] Play-Learning-System: Play = Trigger+Pain+CTA+Kanal, erklärbare Score-Formel, Verdicts amplify/observe/retire, `/plays`
+- [x] Schema-Erweiterung: `triggers`, `xray_feedback`, `plays`, `play_outcomes`
+
 **V1.1 (nächste Schritte, klein):**
 
 - [ ] `SupabaseStore` gegen `database/schema.sql` implementieren (Store-Interface steht)
@@ -30,6 +40,15 @@ Case zurückbekommen — mit Human Approval als einzigem Weg nach draußen.
 - [ ] Unit-Tests für Scoring, Suppression, E-Mail-Gate, Reply-Klassifikation (reine Funktionen, bewusst testbar geschnitten)
 
 ## V2 — Sequenzen + Inbox + Follow-ups
+
+- Play-Zähler automatisch fortschreiben: jeder Touch/Reply/Termin bucht auf sein Play
+  (`play_outcomes`); die Seed-Zahlen unter `/plays` entfallen
+- Audit Interaction Rate messen: X-Ray-Aufrufe und Rechner-Nutzung je Account (ohne
+  Tracking-Pixel — serverseitige Zugriffe auf die eigene Seite)
+- CTA-Leiter in Sequenzen abbilden (Touch 1: „Soll ich Ihnen die drei Stellen
+  schicken?“ → … → erst zuletzt der Termin)
+- 60-Sekunden-Teardown-Tasks für Score-85+-Leads: Talking-Point-Skript statt
+  automatischer Nachricht
 
 - Sequenz-Generator aus Channel-Plan (Tabellen `sequences`/`touches` existieren)
 - Jeder Touch prüft vor „ready“: Suppression, E-Mail-Gate, Reply-Status

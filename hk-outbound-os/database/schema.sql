@@ -302,3 +302,63 @@ create trigger contacts_updated_at before update on contacts
 -- Hinweis Supabase RLS: internes Tool → RLS aktivieren und auf authentifizierte
 -- Teammitglieder beschränken; Service-Role nur serverseitig verwenden.
 -- ---------------------------------------------------------------------------
+
+-- ---------------------------------------------------------------------------
+-- Trigger Radar — Why-now-Ereignisse (Outreach nur mit Trigger)
+-- ---------------------------------------------------------------------------
+
+create table triggers (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references companies (id) on delete cascade,
+  trigger_id text not null, -- Katalog-ID, z. B. 'hiring-commercial' (lib/triggers/catalog.ts)
+  title text not null,
+  detail text not null default '',
+  detected_at timestamptz not null,
+  relevance int not null check (relevance between 0 and 100),
+  angle text not null default '',
+  source jsonb not null,
+  created_at timestamptz not null default now(),
+  constraint trigger_source_shape check (source ? 'ref' and source ? 'retrievedAt')
+);
+
+create index triggers_company_idx on triggers (company_id, relevance desc);
+
+-- ---------------------------------------------------------------------------
+-- Process X-Ray — „Correct our AI“-Feedback von der öffentlichen Analyse-Seite
+-- ---------------------------------------------------------------------------
+
+create table xray_feedback (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references companies (id) on delete cascade,
+  -- Pain-Katalog-ID oder 'none' („trifft alles nicht zu“)
+  choice text not null,
+  created_at timestamptz not null default now()
+);
+
+create index xray_feedback_company_idx on xray_feedback (company_id);
+
+-- ---------------------------------------------------------------------------
+-- Play-Learning-System — Trigger + Pain + CTA + Kanal → gemessene Wirkung
+-- ---------------------------------------------------------------------------
+
+create table plays (
+  id uuid primary key default gen_random_uuid(),
+  trigger_id text,           -- Katalog-ID oder null (Vergleichsgruppe ohne Trigger)
+  pain_id text,              -- Pain-Katalog-ID oder null
+  cta text not null,
+  channel channel not null,
+  created_at timestamptz not null default now(),
+  unique (trigger_id, pain_id, cta, channel)
+);
+
+-- Einzelereignisse je Play; Zählerstände (contacts/replies/meetings) werden
+-- daraus aggregiert. V2 schreibt hier automatisch aus Touches und Replies.
+create table play_outcomes (
+  id uuid primary key default gen_random_uuid(),
+  play_id uuid not null references plays (id) on delete cascade,
+  company_id uuid references companies (id) on delete set null,
+  kind text not null check (kind in ('contacted', 'reply', 'positive_reply', 'meeting', 'opportunity', 'closed')),
+  occurred_at timestamptz not null default now()
+);
+
+create index play_outcomes_play_idx on play_outcomes (play_id, kind);
