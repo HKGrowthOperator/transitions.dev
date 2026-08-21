@@ -31,6 +31,20 @@ Case zurückbekommen — mit Human Approval als einzigem Weg nach draußen.
 - [x] Play-Learning-System: Play = Trigger+Pain+CTA+Kanal, erklärbare Score-Formel, Verdicts amplify/observe/retire, `/plays`
 - [x] Schema-Erweiterung: `triggers`, `xray_feedback`, `plays`, `play_outcomes`
 
+**Revenue-Intelligence-Fundament (dritte Iteration, umgesetzt):**
+
+- [x] 4-Engines-Struktur dokumentiert und im Code verankert (Intelligence / Orchestration / Conversion / Learning)
+- [x] Account Brain (`lib/brain/`): eine dauerhafte Wissenssicht pro Account, `brainToPrompt()` für alle LLM-Aufrufe
+- [x] Lifecycle State Machine: WATCHING → TRIGGERED u. a., in V1 deterministisch abgeleitet, Schema `account_states` für persistierte Übergänge
+- [x] Vier Scores (Fit/Pain/Timing/Contactability) → Opportunity Score, transparent im UI
+- [x] Evidence-/Confidence-Schema: Facts mit kind verified/estimate/hypothesis; Account-Ansicht „Was wissen wir / Was vermuten wir / Was müssen wir klären“
+- [x] Account Memory: bestätigte/teilweise/abgelehnte Annahmen (aus „Correct our AI“), Do-not-claim, Timing, Zusagen — Schema `account_memory`
+- [x] Revenue Outcome Tracking: Play-Funnel bis Revenue (Qualified → Proposal → Won → €), Schema `revenue_outcomes` mit Attribution bis auf Hypothese + Loss Intelligence
+- [x] Message QA + Creepy Score: Fact-/Assumption-/Personalization-/Length-/CTA-Check; Creepy > 35 oder Qualität < 70 blockiert die Freigabe technisch
+- [x] Buying Committee: Persona (GF/kaufm./Operations), Decision Power, Pain Influence, caresAbout, persona-spezifische One-Insight-Frage
+- [x] Next-Best-Action Engine + „Today“-Dashboard: priorisierte Aktionen mit Grund, SLA < 30 min für positive Reaktionen, Needs-Attention-Liste
+- [x] X-Ray „Correct our AI“ mit Stimmt / Teilweise / Stimmt nicht je Hypothese → Memory + Task
+
 **V1.1 (nächste Schritte, klein):**
 
 - [ ] `SupabaseStore` gegen `database/schema.sql` implementieren (Store-Interface steht)
@@ -38,6 +52,19 @@ Case zurückbekommen — mit Human Approval als einzigem Weg nach draußen.
 - [ ] Kontakt-Detail: E-Mail-Status + Rechtsgrundlage im UI pflegen (heute nur im Datenmodell)
 - [ ] Claude-Provider: Retry/Timeout, Antwort-Validierung (z. B. zod), Kosten-Logging
 - [ ] Unit-Tests für Scoring, Suppression, E-Mail-Gate, Reply-Klassifikation (reine Funktionen, bewusst testbar geschnitten)
+
+## Bewusst NICHT in V1 (dokumentiert, Datenmodell vorbereitet)
+
+- Entity Resolution (Dubletten, Tochterfirmen) — vor Skalierung auf >1.000 Accounts
+- Proof Engine mit echten Cases (`proof_assets`-Tabelle liegt bereit; nur belegbare Cases einpflegen)
+- Value Engine (vorsichtige Potenzialmodelle je Persona — €-Rechner ist der Anfang)
+- Account Saturation / Collision Protection + Account Owner (wichtig ab Team-Outbound)
+- Meeting Prep Briefing, Discovery Capture, Objection Library, Meeting Quality Score,
+  Weighted Pipeline, No-Show-Engine (Conversion Engine, V2/V3)
+- Behavior-based Sequencing + Temperaturmodell (Cold→Sales Ready) statt Kalendertakt
+- Experiment Engine (50/50-Test: normale Personalisierung vs. Process-Twin-Ansatz,
+  gemessen über die volle Kette Kontakt → Reaktion → Pain bestätigt → Termin →
+  Qualified → Angebot → Abschluss)
 
 ## V2 — Sequenzen + Inbox + Follow-ups
 

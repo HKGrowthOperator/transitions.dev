@@ -2,6 +2,8 @@ import Link from "next/link";
 import { getStore } from "@/lib/db";
 import { ChannelPill } from "@/components/ui/Pills";
 import { DraftActions } from "@/components/outreach/DraftActions";
+import { QaBadge } from "@/components/outreach/QaBadge";
+import { runMessageQa } from "@/lib/qa/message-qa";
 
 export const dynamic = "force-dynamic";
 
@@ -34,24 +36,28 @@ export default async function OutreachPage() {
 
       <section className="card">
         <div className="card-title">Ready for review ({pending.length})</div>
-        {pending.map((d) => (
-          <div className="draft" key={d.id}>
-            <div className="draft-head">
-              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                <ChannelPill channel={d.channel} />
-                <Link href={`/accounts/${d.companyId}`}>
-                  <strong>{nameOf(d.companyId)}</strong>
-                </Link>
+        {pending.map((d) => {
+          const qa = runMessageQa(d.message);
+          return (
+            <div className="draft" key={d.id}>
+              <div className="draft-head">
+                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <ChannelPill channel={d.channel} />
+                  <Link href={`/accounts/${d.companyId}`}>
+                    <strong>{nameOf(d.companyId)}</strong>
+                  </Link>
+                </div>
               </div>
+              <div className="draft-meta">
+                <div><b>Why now</b> {d.whyNow}</div>
+                <div><b>Action</b> {d.recommendedAction}</div>
+              </div>
+              <div className="draft-message">{d.message}</div>
+              <QaBadge message={d.message} />
+              <DraftActions draftId={d.id} status={d.status} message={d.message} qaRejected={qa.verdict === "reject"} />
             </div>
-            <div className="draft-meta">
-              <div><b>Why now</b> {d.whyNow}</div>
-              <div><b>Action</b> {d.recommendedAction}</div>
-            </div>
-            <div className="draft-message">{d.message}</div>
-            <DraftActions draftId={d.id} status={d.status} message={d.message} />
-          </div>
-        ))}
+          );
+        })}
         {pending.length === 0 ? <div className="empty">Keine offenen Entwürfe.</div> : null}
       </section>
 

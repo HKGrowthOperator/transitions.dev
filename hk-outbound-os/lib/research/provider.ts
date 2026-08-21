@@ -2,7 +2,10 @@ import type {
   BusinessModel,
   Channel,
   CompanyKind,
+  FactKind,
+  OpenQuestion,
   PainCatalogId,
+  Persona,
   ScoreDimension,
   Source,
   TriggerId,
@@ -58,9 +61,22 @@ export interface RawPainCandidate {
 export interface RawContact {
   name: string;
   role: string;
+  persona: Persona;
   isDecisionMaker: boolean;
+  decisionPower: "high" | "medium" | "low";
+  painInfluence: "very_high" | "high" | "medium" | "low";
+  caresAbout: string[];
+  insightQuestion: string;
   channels: { channel: Channel; handle: string; active: boolean }[];
   email: string | null;
+  source: Source;
+}
+
+export interface RawFact {
+  label: string;
+  value: string;
+  kind: FactKind;
+  confidence: number;
   source: Source;
 }
 
@@ -96,6 +112,10 @@ export interface RawTrigger {
 
 export interface RawResearch {
   profile: RawCompanyProfile;
+  /** Datenpunkte mit Wissensebene: verified / estimate / hypothesis */
+  facts: RawFact[];
+  /** Was Discovery noch klären muss */
+  openQuestions: OpenQuestion[];
   signals: RawSignal[];
   /** Why-now-Ereignisse — leer, wenn es keinen echten Anlass gibt */
   triggers: RawTrigger[];

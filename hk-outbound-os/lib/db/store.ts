@@ -1,9 +1,13 @@
 import type {
+  AccountFact,
   AccountScore,
   ChannelPlan,
   Company,
   Contact,
   DraftStatus,
+  MemoryEntry,
+  OpenQuestion,
+  OpportunityScore,
   OutreachDraft,
   PainHypothesis,
   Play,
@@ -42,6 +46,9 @@ export interface AccountBundle {
   drafts: OutreachDraft[];
   tasks: SalesTask[];
   triggers: TriggerEvent[];
+  opportunity: OpportunityScore | null;
+  facts: AccountFact[];
+  openQuestions: OpenQuestion[];
 }
 
 export interface Store {
@@ -69,6 +76,10 @@ export interface Store {
 
   /** Play-Learning-System (V1: Seed-Daten; V2 schreibt aus Touches/Replies fort) */
   listPlays(): Promise<Play[]>;
+
+  /** Account Memory: das System startet bei einem Lead nie wieder bei null */
+  addMemory(entry: Omit<MemoryEntry, "id" | "createdAt">): Promise<MemoryEntry>;
+  listMemory(companyId?: string): Promise<MemoryEntry[]>;
 
   listSuppression(): Promise<SuppressionEntry[]>;
   addSuppression(entry: {

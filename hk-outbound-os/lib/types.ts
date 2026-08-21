@@ -27,6 +27,35 @@ export interface Source {
 }
 
 // ---------------------------------------------------------------------------
+// Evidence & Data Confidence — die drei Wissensebenen
+//
+// FACT (verified) / ESTIMATE (geschätzt) / HYPOTHESIS (vermutet) dürfen nie
+// vermischt werden. Jedes relevante Datum trägt Wert, Quelle, Zeitpunkt,
+// Confidence und seine Ebene. Das ist die Grundlage des Evidence Graph.
+// ---------------------------------------------------------------------------
+
+export type FactKind = "verified" | "estimate" | "hypothesis";
+
+export interface AccountFact {
+  id: Id;
+  companyId: Id;
+  /** z. B. "Mitarbeiterzahl", "Geschäftsführung", "Standorte" */
+  label: string;
+  value: string;
+  kind: FactKind;
+  /** 0–100; verified = 95–100, estimate typ. 50–90, hypothesis < 80 */
+  confidence: number;
+  source: Source;
+}
+
+/** Offene Punkte für Discovery: „Was müssen wir noch klären?“ */
+export interface OpenQuestion {
+  label: string;
+  /** Warum die Antwort für den Sales Case relevant ist */
+  why: string;
+}
+
+// ---------------------------------------------------------------------------
 // Company / Account
 // ---------------------------------------------------------------------------
 
@@ -166,12 +195,23 @@ export interface EmailLegalBasis {
   proof: string;      // Nachweis (Link, Dokument, Gesprächsnotiz)
 }
 
+/** Rolle im Buying Committee — bestimmt Sicht und Ansprache. */
+export type Persona = "ceo" | "commercial" | "operations" | "backoffice" | "it" | "other";
+
 export interface Contact {
   id: Id;
   companyId: Id;
   name: string;
   role: string;
+  persona: Persona;
   isDecisionMaker: boolean;
+  /** Buying-Committee-Einordnung */
+  decisionPower: "high" | "medium" | "low";
+  painInfluence: "very_high" | "high" | "medium" | "low";
+  /** Was diese Persona wirklich interessiert (Marge, Ablauf, Rechnung, …) */
+  caresAbout: string[];
+  /** Persona-spezifische One-Insight-Frage — dieselbe Plattform, andere Story */
+  insightQuestion: string;
   channels: { channel: Channel; handle: string; active: boolean }[];
   emailStatus: EmailStatus;
   emailLegalBasis: EmailLegalBasis | null;
@@ -316,34 +356,132 @@ export interface TriggerEvent {
 export const WHY_NOW_RELEVANCE_THRESHOLD = 60;
 
 // ---------------------------------------------------------------------------
-// Process X-Ray — „Correct our AI“-Feedback
+// Process X-Ray — „Correct our AI“-Feedback (Stimmt / Teilweise / Stimmt nicht)
 // ---------------------------------------------------------------------------
+
+export type XrayVerdict = "confirmed" | "partial" | "rejected";
 
 export interface XrayFeedback {
   id: Id;
   companyId: Id;
-  /** Gewählte Antwort: eine der drei Hypothesen — oder "none" („trifft alles nicht zu“) */
+  /** Bewertete Hypothese — oder "none" („trifft alles nicht zu“, ganzes Modell) */
   choice: PainCatalogId | "none";
+  verdict: XrayVerdict;
   createdAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Lifecycle State Machine
+// ---------------------------------------------------------------------------
+
+export type LifecycleState =
+  | "discovered"
+  | "researched"
+  | "disqualified"
+  | "watching" // qualifiziert, aber kein Why-now — Radar überwacht
+  | "triggered" // Why-now eingetreten
+  | "outreach_ready" // Entwürfe warten auf Freigabe
+  | "contacted"
+  | "engaged" // Empfänger hat reagiert (X-Ray-Feedback, Reply)
+  | "meeting"
+  | "qualified_opportunity"
+  | "proposal"
+  | "closed_won"
+  | "closed_lost"
+  | "not_now"
+  | "suppressed";
+
+// ---------------------------------------------------------------------------
+// Account Memory — das System startet bei einem Lead nie wieder bei null
+// ---------------------------------------------------------------------------
+
+export type MemoryKind =
+  | "pain_confirmed"
+  | "pain_partial"
+  | "assumption_rejected"
+  | "do_not_claim" // z. B. "Excel-Nutzung unbekannt — nicht behaupten"
+  | "timing"
+  | "promise"
+  | "note";
+
+export interface MemoryEntry {
+  id: Id;
+  companyId: Id;
+  kind: MemoryKind;
+  text: string;
+  createdAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Opportunity Score — vier transparente Scores statt einer magischen Zahl
+// ---------------------------------------------------------------------------
+
+export interface OpportunityScore {
+  companyId: Id;
+  fit: number; // Passt die Firma? (aus ICP/Prozess/Automatisierung)
+  pain: number; // Wie wahrscheinlich ist relevanter Prozess-Pain?
+  timing: number; // Warum jetzt? (aus Trigger-Relevanz)
+  contactability: number; // Kommen wir an die richtigen Personen?
+  total: number; // gewichtetes Gesamt
 }
 
 // ---------------------------------------------------------------------------
 // Play-Learning-System — Trigger + Pain + CTA + Kanal → gemessene Wirkung
 // ---------------------------------------------------------------------------
 
+/**
+ * Ein Play ist die volle Kombination Industry + Trigger + Persona + Pain +
+ * Angle + Proof + Kanal + CTA. Der Funnel wird bis zum Umsatz gemessen —
+ * nie nur bis zur Reply Rate: „Nachkalkulation“ kann 7 % weniger Antworten
+ * bringen und trotzdem 2× mehr qualifizierte Termine erzeugen.
+ */
 export interface Play {
   id: Id;
+  industry: string | null;
   triggerId: TriggerId | null; // null = kein Trigger (Vergleichsgruppe)
+  persona: Persona | null;
   painId: PainCatalogId | null;
+  angle: string | null;
+  proof: string | null; // Referenz auf Proof-Asset, z. B. "case_werkzeugbau_02"
   cta: string;
   channel: Channel;
+  // Funnel — bis zum Umsatz:
   contacts: number;
   replies: number;
   positiveReplies: number;
   meetings: number;
+  qualifiedOpps: number;
+  proposals: number;
+  won: number;
+  revenue: number; // €
 }
 
 export type PlayVerdict = "amplify" | "observe" | "retire";
+
+// ---------------------------------------------------------------------------
+// Revenue Outcome Tracking — Attribution bis auf die Hypothese
+// ---------------------------------------------------------------------------
+
+export interface RevenueOutcome {
+  id: Id;
+  companyId: Id;
+  result: "won" | "lost";
+  revenue: number; // € (0 bei lost)
+  playId: Id | null;
+  originalTriggerId: TriggerId | null;
+  initialPainId: PainCatalogId | null;
+  confirmedPainIds: PainCatalogId[];
+  firstPersona: Persona | null;
+  winningPersona: Persona | null;
+  firstChannel: Channel | null;
+  winningAngle: string | null;
+  winningProof: string | null;
+  salesCycleDays: number | null;
+  /** Loss Intelligence: Grund + „hätte man es früher erkennen können?“ */
+  lossReason: string | null;
+  lossLearning: string | null;
+  closedAt: string;
+}
 
 // ---------------------------------------------------------------------------
 // Research-Ergebnis (Pipeline-Output)
@@ -353,6 +491,9 @@ export interface ResearchResult {
   company: Company;
   signals: ResearchSignal[];
   score: AccountScore;
+  opportunity: OpportunityScore;
+  facts: AccountFact[];
+  openQuestions: OpenQuestion[];
   pains: PainHypothesis[];
   contacts: Contact[];
   angle: SalesAngle;
@@ -361,3 +502,12 @@ export interface ResearchResult {
   tasks: SalesTask[];
   triggers: TriggerEvent[];
 }
+
+/**
+ * Oberste Produktregel (Nordstern):
+ * The system must never optimize for outreach volume. It must optimize for
+ * the probability of creating qualified revenue from the smallest number of
+ * high-quality account actions.
+ */
+export const PRODUCT_RULE =
+  "Nie auf Outreach-Volumen optimieren — immer auf die Wahrscheinlichkeit, aus möglichst wenigen hochwertigen Account-Aktionen qualifizierten Umsatz zu erzeugen.";

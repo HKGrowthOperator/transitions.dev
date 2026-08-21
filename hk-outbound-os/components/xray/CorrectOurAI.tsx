@@ -5,10 +5,9 @@ import { useState } from "react";
 /**
  * „Correct our AI“ — der Antwortmechanismus der X-Ray-Seite.
  *
- * Wir fragen nicht nach einem Termin. Wir sagen: Wir vermuten, dass wir an
- * 1–2 Stellen danebenliegen — welche Annahme ist bei Ihnen am ehesten falsch?
- * Jede Antwort (auch „trifft alles nicht zu“) erzeugt intern einen Sales Task:
- * ab jetzt existiert Kommunikation.
+ * Kein Termin-CTA. Der Empfänger bewertet jede Hypothese mit
+ * Stimmt / Teilweise / Stimmt nicht — oder lehnt das ganze Modell ab.
+ * Jede Antwort ist für uns Discovery und erzeugt intern Memory + Sales Task.
  */
 export function CorrectOurAI({
   domain,
@@ -20,13 +19,13 @@ export function CorrectOurAI({
   const [submitted, setSubmitted] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function answer(choice: string, label: string) {
+  async function answer(choice: string, verdict: string, label: string) {
     setBusy(true);
     try {
       await fetch(`/api/xray/${domain}/feedback`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ choice }),
+        body: JSON.stringify({ choice, verdict }),
       });
       setSubmitted(label);
     } finally {
@@ -44,18 +43,40 @@ export function CorrectOurAI({
   }
 
   return (
-    <div className="correct-grid">
+    <div style={{ marginTop: 14 }}>
       {options.map((o) => (
-        <button
+        <div
           key={o.catalogId}
-          className="correct-btn"
-          disabled={busy}
-          onClick={() => answer(o.catalogId, o.label)}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            padding: "10px 0",
+            borderBottom: "1px solid var(--border)",
+            flexWrap: "wrap",
+          }}
         >
-          {o.label} stimmt so ungefähr
-        </button>
+          <strong style={{ fontSize: 13 }}>{o.label}</strong>
+          <span style={{ display: "flex", gap: 8 }}>
+            <button className="correct-btn" disabled={busy} onClick={() => answer(o.catalogId, "confirmed", `${o.label}: stimmt`)}>
+              Stimmt
+            </button>
+            <button className="correct-btn" disabled={busy} onClick={() => answer(o.catalogId, "partial", `${o.label}: teilweise`)}>
+              Teilweise
+            </button>
+            <button className="correct-btn" disabled={busy} onClick={() => answer(o.catalogId, "rejected", `${o.label}: stimmt nicht`)}>
+              Stimmt nicht
+            </button>
+          </span>
+        </div>
       ))}
-      <button className="correct-btn" disabled={busy} onClick={() => answer("none", "Trifft alles nicht zu")}>
+      <button
+        className="correct-btn"
+        style={{ marginTop: 12, width: "100%" }}
+        disabled={busy}
+        onClick={() => answer("none", "rejected", "Trifft alles nicht zu")}
+      >
         Trifft alles nicht zu
       </button>
     </div>

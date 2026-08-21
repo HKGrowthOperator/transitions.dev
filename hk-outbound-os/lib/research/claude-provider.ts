@@ -51,7 +51,15 @@ Regeln:
    Der angle eines Triggers lautet nie "wir ersetzen Ihren Mitarbeiter",
    sondern immer in Richtung: "Bevor Sie zusätzliche Kapazität für
    administrative Übergaben aufbauen, prüfen, welcher Teil automatisierbar ist."
-8. Antworte AUSSCHLIESSLICH mit einem JSON-Objekt nach dem RawResearch-Schema,
+8. Trenne Wissensebenen strikt: facts mit kind "verified" (belegt, z. B.
+   Impressum), "estimate" (geschätzt) — Vermutungen gehören in painCandidates,
+   NIE in facts. Liste unter openQuestions, was Discovery klären muss
+   (z. B. bestehendes ERP — Systemnutzung nie behaupten).
+9. Baue das Buying Committee ab (persona ceo/commercial/operations/…):
+   Wer leidet, wer entscheidet, wer beeinflusst? Jede Persona bekommt eine
+   eigene insightQuestion (GF: Marge/Führungszeit, kaufm. Leitung:
+   Rechnung/Soll-Ist, Betriebsleitung: Status/Übergaben).
+10. Antworte AUSSCHLIESSLICH mit einem JSON-Objekt nach dem RawResearch-Schema,
    ohne Markdown, ohne Erklärtext.`;
 
 function buildUserPrompt(domain: string): string {
@@ -74,7 +82,14 @@ Antwortformat (RawResearch, exakt diese Struktur):
     "ratio": number, "rationale": string }],
   "painCandidates": [{ "catalogId": string, "hypothesis": string, "evidence": string,
     "confidence": number, "source": { "ref": string, "excerpt": string, "retrievedAt": string } }],
-  "contacts": [{ "name": string, "role": string, "isDecisionMaker": boolean,
+  "facts": [{ "label": string, "value": string, "kind": "verified"|"estimate"|"hypothesis",
+    "confidence": number, "source": { "ref": string, "excerpt": string, "retrievedAt": string } }],
+  "openQuestions": [{ "label": string, "why": string }],
+  "contacts": [{ "name": string, "role": string,
+    "persona": "ceo"|"commercial"|"operations"|"backoffice"|"it"|"other",
+    "isDecisionMaker": boolean, "decisionPower": "high"|"medium"|"low",
+    "painInfluence": "very_high"|"high"|"medium"|"low",
+    "caresAbout": string[], "insightQuestion": string,
     "channels": [{ "channel": "linkedin"|"instagram"|"email"|"phone", "handle": string, "active": boolean }],
     "email": string|null, "source": { "ref": string, "excerpt": string, "retrievedAt": string } }],
   "angle": { "headline": string, "avoid": string, "angle": string },

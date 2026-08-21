@@ -1,6 +1,7 @@
 import { assembleScore } from "../scoring/icp";
 import { normalizeDomain } from "../compliance/suppression";
 import type {
+  AccountFact,
   Company,
   Contact,
   OutreachDraft,
@@ -11,6 +12,7 @@ import type {
   TriggerEvent,
 } from "../types";
 import { WHY_NOW_RELEVANCE_THRESHOLD } from "../types";
+import { computeOpportunity } from "../scoring/opportunity";
 import type { RawResearch, ResearchProvider } from "./provider";
 import { MockResearchProvider } from "./mock-provider";
 import { ClaudeResearchProvider } from "./claude-provider";
@@ -94,13 +96,28 @@ export function assembleResearchResult(domainInput: string, raw: RawResearch): R
     companyId,
     name: c.name,
     role: c.role,
+    persona: c.persona,
     isDecisionMaker: c.isDecisionMaker,
+    decisionPower: c.decisionPower,
+    painInfluence: c.painInfluence,
+    caresAbout: c.caresAbout,
+    insightQuestion: c.insightQuestion,
     channels: c.channels,
     // E-Mail-Status startet IMMER auf "unknown" — Freigabe nur über das Gate.
     emailStatus: "unknown",
     emailLegalBasis: null,
     email: c.email,
     source: c.source,
+  }));
+
+  const facts: AccountFact[] = (raw.facts ?? []).map((f) => ({
+    id: id("fact"),
+    companyId,
+    label: f.label,
+    value: f.value,
+    kind: f.kind,
+    confidence: Math.round(Math.min(100, Math.max(0, f.confidence))),
+    source: f.source,
   }));
 
   const primaryContact = contacts.find((c) => c.isDecisionMaker) ?? contacts[0] ?? null;
@@ -118,6 +135,8 @@ export function assembleResearchResult(domainInput: string, raw: RawResearch): R
   }));
 
   const hasWhyNow = triggers.some((t) => t.relevance >= WHY_NOW_RELEVANCE_THRESHOLD);
+
+  const opportunity = computeOpportunity({ companyId, score, pains, triggers, contacts });
 
   const drafts: OutreachDraft[] = raw.drafts.map((d) => ({
     id: id("dr"),
@@ -162,6 +181,9 @@ export function assembleResearchResult(domainInput: string, raw: RawResearch): R
     drafts,
     tasks,
     triggers,
+    opportunity,
+    facts,
+    openQuestions: raw.openQuestions ?? [],
   };
 }
 

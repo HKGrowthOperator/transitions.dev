@@ -125,6 +125,12 @@ create table contacts (
   company_id uuid not null references companies (id) on delete cascade,
   name text not null,
   role text not null default '',
+  -- Buying Committee: Wer leidet, wer entscheidet, wer beeinflusst?
+  persona text not null default 'other', -- ceo | commercial | operations | backoffice | it | other
+  decision_power text not null default 'medium' check (decision_power in ('high', 'medium', 'low')),
+  pain_influence text not null default 'medium' check (pain_influence in ('very_high', 'high', 'medium', 'low')),
+  cares_about text[] not null default '{}',
+  insight_question text not null default '',
   is_decision_maker boolean not null default false,
   channels jsonb not null default '[]', -- [{channel, handle, active}]
   email text,
@@ -332,6 +338,8 @@ create table xray_feedback (
   company_id uuid not null references companies (id) on delete cascade,
   -- Pain-Katalog-ID oder 'none' („trifft alles nicht zu“)
   choice text not null,
+  -- Stimmt / Teilweise / Stimmt nicht
+  verdict text not null default 'confirmed' check (verdict in ('confirmed', 'partial', 'rejected')),
   created_at timestamptz not null default now()
 );
 
@@ -341,14 +349,30 @@ create index xray_feedback_company_idx on xray_feedback (company_id);
 -- Play-Learning-System — Trigger + Pain + CTA + Kanal → gemessene Wirkung
 -- ---------------------------------------------------------------------------
 
+-- Ein Play ist der VOLLE Schlüssel: Industry + Trigger + Persona + Pain +
+-- Angle + Proof + Kanal + CTA. Performance wird bis Revenue gemessen.
 create table plays (
   id uuid primary key default gen_random_uuid(),
+  industry text,
   trigger_id text,           -- Katalog-ID oder null (Vergleichsgruppe ohne Trigger)
+  persona text,              -- ceo | commercial | operations | backoffice | it | other
   pain_id text,              -- Pain-Katalog-ID oder null
+  angle text,
+  proof text,                -- Referenz auf proof_assets
   cta text not null,
   channel channel not null,
   created_at timestamptz not null default now(),
-  unique (trigger_id, pain_id, cta, channel)
+  unique (industry, trigger_id, persona, pain_id, angle, proof, cta, channel)
+);
+
+-- Echte, belegbare Beweise (Cases, Zahlen, Demo-Ausschnitte) je Pain-Typ.
+create table proof_assets (
+  id text primary key,       -- z. B. 'case_werkzeugbau_02'
+  pain_type text not null,
+  title text not null,
+  claim text not null,       -- nur belegbare Aussagen
+  recommended_use text[] not null default '{}', -- email | call | meeting
+  created_at timestamptz not null default now()
 );
 
 -- Einzelereignisse je Play; Zählerstände (contacts/replies/meetings) werden
@@ -362,3 +386,107 @@ create table play_outcomes (
 );
 
 create index play_outcomes_play_idx on play_outcomes (play_id, kind);
+
+-- ---------------------------------------------------------------------------
+-- Wissensebenen: Facts mit Data Confidence (verified / estimate / hypothesis)
+-- ---------------------------------------------------------------------------
+
+create type fact_kind as enum ('verified', 'estimate', 'hypothesis');
+
+create table facts (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references companies (id) on delete cascade,
+  label text not null,
+  value text not null,
+  kind fact_kind not null,
+  confidence int not null check (confidence between 0 and 100),
+  source jsonb not null,
+  observed_at timestamptz not null default now(),
+  constraint fact_source_shape check (source ? 'ref' and source ? 'retrievedAt')
+);
+
+create index facts_company_idx on facts (company_id, kind);
+
+-- ---------------------------------------------------------------------------
+-- Lifecycle State Machine (persistierte Übergänge ab V2; V1 leitet ab)
+-- ---------------------------------------------------------------------------
+
+create type lifecycle_state as enum (
+  'discovered', 'researched', 'disqualified', 'watching', 'triggered',
+  'outreach_ready', 'contacted', 'engaged', 'meeting', 'qualified_opportunity',
+  'proposal', 'closed_won', 'closed_lost', 'not_now', 'suppressed'
+);
+
+create table account_states (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references companies (id) on delete cascade,
+  state lifecycle_state not null,
+  reason text not null default '',
+  entered_at timestamptz not null default now()
+);
+
+create index account_states_company_idx on account_states (company_id, entered_at desc);
+
+-- ---------------------------------------------------------------------------
+-- Account Memory — nie wieder bei null starten
+-- ---------------------------------------------------------------------------
+
+create type memory_kind as enum (
+  'pain_confirmed', 'pain_partial', 'assumption_rejected', 'do_not_claim',
+  'timing', 'promise', 'note'
+);
+
+create table account_memory (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references companies (id) on delete cascade,
+  kind memory_kind not null,
+  text text not null,
+  created_at timestamptz not null default now()
+);
+
+create index account_memory_company_idx on account_memory (company_id, created_at desc);
+
+-- ---------------------------------------------------------------------------
+-- Opportunity Score (vier Teil-Scores, transparent statt magisch)
+-- ---------------------------------------------------------------------------
+
+create table opportunity_scores (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references companies (id) on delete cascade,
+  fit int not null check (fit between 0 and 100),
+  pain int not null check (pain between 0 and 100),
+  timing int not null check (timing between 0 and 100),
+  contactability int not null check (contactability between 0 and 100),
+  total int not null check (total between 0 and 100),
+  scored_at timestamptz not null default now()
+);
+
+create index opportunity_scores_company_idx on opportunity_scores (company_id, scored_at desc);
+
+-- ---------------------------------------------------------------------------
+-- Revenue Outcome Tracking — Attribution bis auf die Hypothese
+-- ---------------------------------------------------------------------------
+
+create table revenue_outcomes (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references companies (id) on delete cascade,
+  result text not null check (result in ('won', 'lost')),
+  revenue numeric(12, 2) not null default 0,
+  play_id uuid references plays (id) on delete set null,
+  original_trigger_id text,
+  initial_pain_id text,
+  confirmed_pain_ids text[] not null default '{}',
+  first_persona text,
+  winning_persona text,
+  first_channel channel,
+  winning_angle text,
+  winning_proof text,
+  sales_cycle_days int,
+  -- Loss Intelligence: nicht nur "too_expensive", sondern Grund + Lernpunkt
+  loss_reason text,
+  loss_learning text,        -- z. B. "Opportunity Score senken bei aktiver ERP-Migration"
+  closed_at timestamptz not null default now()
+);
+
+create index revenue_outcomes_company_idx on revenue_outcomes (company_id);
+create index revenue_outcomes_play_idx on revenue_outcomes (play_id);

@@ -198,11 +198,52 @@ export class MockResearchProvider implements ResearchProvider {
         confidence: Math.min(92, p.conf),
         source: src("website+jobs", p.ev),
       })),
+      facts: [
+        {
+          label: "Geschäftsführung",
+          value: gfName,
+          kind: "verified",
+          confidence: 100,
+          source: src("impressum", `Geschäftsführer: ${gfName}`),
+        },
+        {
+          label: "Leistungsspektrum",
+          value: trade,
+          kind: "verified",
+          confidence: 95,
+          source: src("website:/leistungen", trade),
+        },
+        {
+          label: "Mitarbeiterzahl",
+          value: `~${employees} (${employees - 8}–${employees + 8})`,
+          kind: "estimate",
+          confidence: 70 + (seed % 12),
+          source: src("website:/team + jobs", "Teamseite und Stellenanzeigen"),
+        },
+        {
+          label: "Geschäftsmodell",
+          value: "Projektgeschäft mit Montage",
+          kind: "estimate",
+          confidence: 82,
+          source: src("website:/leistungen", "„Von der Planung bis zur Montage“"),
+        },
+      ],
+      openQuestions: [
+        { label: "Bestehendes ERP/System", why: "Entscheidet über Integration (Stufe 3) vs. Ersatz — NICHT Excel-Nutzung behaupten." },
+        { label: "Wer kalkuliert heute?", why: "Bestimmt Einstiegspersona für Nachkalkulations-Pain." },
+        { label: "Auftragsvolumen pro Monat", why: "Basis für seriöse Aufwandsschätzung im €-Rechner." },
+      ],
       contacts: [
         {
           name: gfName,
           role: "Geschäftsführung",
+          persona: "ceo",
           isDecisionMaker: true,
+          decisionPower: "high",
+          painInfluence: "high",
+          caresAbout: ["Marge", "Wachstum", "Übersicht", "Führungszeit"],
+          insightQuestion:
+            "Wann sehen Sie eigentlich, dass ein Auftrag seine geplante Marge verliert?",
           channels: [
             ...(seed % 4 !== 1
               ? [{ channel: "linkedin" as const, handle: `linkedin.com/in/${gfName.toLowerCase().replace(/\s/g, "-")}`, active: true }]
@@ -211,6 +252,34 @@ export class MockResearchProvider implements ResearchProvider {
           ],
           email: null,
           source: src("impressum", `Geschäftsführer: ${gfName}`),
+        },
+        {
+          name: pick(["Thomas Becker", "Jens Albrecht", "Petra Wolf"] as const, seed >>> 9),
+          role: "Betriebsleitung",
+          persona: "operations",
+          isDecisionMaker: false,
+          decisionPower: "medium",
+          painInfluence: "very_high",
+          caresAbout: ["Auftragsstatus", "Ressourcen", "Verzögerungen", "Mitarbeiter"],
+          insightQuestion:
+            "Wie kommt bei Ihnen eine Änderung aus dem Büro zuverlässig beim Mitarbeiter an?",
+          channels: [{ channel: "phone" as const, handle: "Zentrale (Durchwahl unbekannt)", active: true }],
+          email: null,
+          source: src("website:/team", "Teamseite: Betriebsleitung"),
+        },
+        {
+          name: pick(["Lisa Schneider", "Anja Roth", "Katrin Busch"] as const, seed >>> 11),
+          role: "Kaufmännische Leitung",
+          persona: "commercial",
+          isDecisionMaker: false,
+          decisionPower: "medium",
+          painInfluence: "high",
+          caresAbout: ["Rechnung", "Nachkalkulation", "Soll/Ist", "offene Vorgänge"],
+          insightQuestion:
+            "Wie viel Handarbeit liegt zwischen abgeschlossenem Auftrag und fakturierbarer Rechnung?",
+          channels: [{ channel: "phone" as const, handle: "Zentrale", active: true }],
+          email: null,
+          source: src("website:/team", "Teamseite: Verwaltung"),
         },
       ],
       angle: {

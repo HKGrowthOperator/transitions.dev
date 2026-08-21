@@ -9,7 +9,18 @@ import type { DraftStatus } from "@/lib/types";
  * "Mark as sent" heißt: der Vertrieb hat die Nachricht SELBST über den
  * jeweiligen Kanal verschickt — das System versendet in V1 nichts.
  */
-export function DraftActions({ draftId, status, message }: { draftId: string; status: DraftStatus; message: string }) {
+export function DraftActions({
+  draftId,
+  status,
+  message,
+  qaRejected = false,
+}: {
+  draftId: string;
+  status: DraftStatus;
+  message: string;
+  /** Message QA hat abgelehnt → Freigabe ist blockiert, bis der Text überarbeitet ist */
+  qaRejected?: boolean;
+}) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [copied, setCopied] = useState(false);
@@ -40,8 +51,13 @@ export function DraftActions({ draftId, status, message }: { draftId: string; st
       </button>
       {status === "draft" ? (
         <>
-          <button className="btn primary" onClick={() => setStatus("approved")} disabled={pending}>
-            Freigeben
+          <button
+            className="btn primary"
+            onClick={() => setStatus("approved")}
+            disabled={pending || qaRejected}
+            title={qaRejected ? "Message QA hat abgelehnt — Text zuerst überarbeiten" : undefined}
+          >
+            {qaRejected ? "QA blockiert Freigabe" : "Freigeben"}
           </button>
           <button className="btn danger" onClick={() => setStatus("rejected")} disabled={pending}>
             Verwerfen

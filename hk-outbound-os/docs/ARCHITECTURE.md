@@ -1,5 +1,43 @@
 # HK Outbound OS — Architektur
 
+> **Oberste Produktregel (Nordstern):** The system must never optimize for outreach
+> volume. It must optimize for the probability of creating qualified revenue from the
+> smallest number of high-quality account actions.
+
+## Vier Engines, nicht 25 Features
+
+Die Oberfläche hat viele Module — im Backend hängt alles unter vier Engines. Neue
+Funktionalität wird immer einer dieser Engines zugeordnet, nie daneben gebaut:
+
+```
+01 — INTELLIGENCE ENGINE    Company → Fit → Signals → People → Pain
+    lib/research/  lib/scoring/  lib/pain-engine/  lib/triggers/  (Facts, Evidence)
+02 — ORCHESTRATION ENGINE   Who → Why Now → Channel → Angle → Action
+    lib/state/  lib/nba/  lib/sequencing (V2)  lib/qa/  (Kanalplan, NBA, QA-Gate)
+03 — CONVERSION ENGINE      Reply → Meeting → Discovery → Proposal
+    lib/reply-engine/  (V2/V3: Meeting Prep, Discovery Capture, Objections)
+04 — LEARNING ENGINE        Outcome → Attribution → Pattern → Improve
+    lib/plays/  (Revenue Outcomes, Loss Intelligence, Experimente)
+```
+
+**Account Brain** (`lib/brain/account-brain.ts`) ist das Herzstück zwischen den
+Engines: Jedes Unternehmen hat genau ein dauerhaftes Brain. Claude und jede Engine
+arbeiten nie direkt mit zehn Tabellen, sondern stellen immer dieselbe Frage —
+„Was wissen wir aktuell über diesen Account?“ — und bekommen dieses Objekt
+(`brainToPrompt()` erzeugt die kanonische Text-Repräsentation für LLM-Aufrufe).
+Es trennt strikt: VERIFIED FACTS · ESTIMATES · HYPOTHESES · OPEN QUESTIONS ·
+MEMORY (inkl. Do-not-claim und abgelehnter Annahmen).
+
+**Lifecycle State Machine** (`lib/state/machine.ts`): DISCOVERED → RESEARCHED →
+WATCHING → TRIGGERED → OUTREACH READY → CONTACTED → ENGAGED → … → CLOSED WON,
+plus Seitenzustände (DISQUALIFIED, SUPPRESSED, NOT NOW, CLOSED LOST). In V1 wird
+der Zustand deterministisch aus den Daten abgeleitet: Fit 94 / Timing 31 ⇒
+WATCHING; neues Signal hebt Timing ⇒ TRIGGERED und der Account erscheint beim
+Vertrieb.
+
+**Vier Scores statt einer Zahl** (`lib/scoring/opportunity.ts`): FIT · PAIN ·
+TIMING · CONTACTABILITY → Opportunity Score (gewichtet, deterministisch, erklärbar).
+
 ## Grundidee
 
 Ein zentraler **Intelligence Layer**, drei Ausgänge. LinkedIn, Instagram und E-Mail sind
@@ -76,6 +114,10 @@ lib/pain-engine/        Pain-Katalog (15 Einträge) + Ranking-Regeln
 lib/triggers/           Why-now-Katalog (13 Trigger) für das Trigger Radar
 lib/xray/               Process X-Ray: Leak-Aufbereitung + €-Leak-Rechner
 lib/plays/              Play-Learning: Score-Formel + Verdicts (amplify/observe/retire)
+lib/brain/              Account Brain: eine Sicht auf alles Wissen + brainToPrompt()
+lib/state/              Lifecycle State Machine (abgeleitet in V1, persistiert ab V2)
+lib/nba/                Next-Best-Action Engine (Today-Liste, SLA für positive Replies)
+lib/qa/                 Message QA + Creepy Score (blockiert Freigabe bei reject)
 lib/compliance/         Suppression (contact/company/domain) + § 7 UWG E-Mail-Gate
 lib/reply-engine/       Reply-Klassifikation (V2; Heuristik als Vertrag/Fallback)
 lib/crm/                CrmAdapter-Interface (HubSpot in V3; Noop bis dahin)

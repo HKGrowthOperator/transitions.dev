@@ -4,6 +4,7 @@ import type {
   Company,
   Contact,
   DraftStatus,
+  MemoryEntry,
   OutreachDraft,
   Play,
   ResearchResult,
@@ -30,6 +31,7 @@ interface DbState {
   xrayFeedback: XrayFeedback[];
   extraTasks: SalesTask[];
   plays: Play[];
+  memory: MemoryEntry[];
   seeded: boolean;
 }
 
@@ -43,6 +45,7 @@ function state(): DbState {
       xrayFeedback: [],
       extraTasks: [],
       plays: [],
+      memory: [],
       seeded: false,
     };
   }
@@ -56,37 +59,80 @@ function state(): DbState {
  */
 const SEED_PLAYS: Play[] = [
   {
-    id: "play_seed_1",
+    id: "play_041",
+    industry: "Werkzeugbau",
     triggerId: "hiring-commercial",
+    persona: "ceo",
     painId: "internal-handover",
+    angle: "Wachsen, ohne dass die Verwaltung gleich mitwächst",
+    proof: "case_werkzeugbau_02",
+    cta: "„Wie lösen Sie aktuell die Übergabe zwischen Auftrag und Fertigung?“",
+    channel: "phone",
+    contacts: 128,
+    replies: 31,
+    positiveReplies: 19,
+    meetings: 19,
+    qualifiedOpps: 12,
+    proposals: 8,
+    won: 5,
+    revenue: 118500,
+  },
+  {
+    id: "play_seed_1",
+    industry: "Maschinenbau",
+    triggerId: "hiring-commercial",
+    persona: "ceo",
+    painId: "internal-handover",
+    angle: "Übergaben sichtbar machen statt Kapazität aufbauen",
+    proof: null,
     cta: "„Welche der drei Annahmen ist bei Ihnen am ehesten falsch?“",
     channel: "linkedin",
     contacts: 126,
     replies: 31,
     positiveReplies: 14,
     meetings: 8,
+    qualifiedOpps: 5,
+    proposals: 3,
+    won: 2,
+    revenue: 41000,
   },
   {
     id: "play_seed_2",
+    industry: null,
     triggerId: "growth",
+    persona: null,
     painId: null,
+    angle: "Generisch „KI-Automatisierung“",
+    proof: null,
     cta: "Generische Automatisierungs-Nachricht + Terminanfrage",
     channel: "email",
     contacts: 183,
     replies: 7,
     positiveReplies: 2,
     meetings: 1,
+    qualifiedOpps: 0,
+    proposals: 0,
+    won: 0,
+    revenue: 0,
   },
   {
     id: "play_seed_3",
+    industry: "Elektrotechnik",
     triggerId: "hiring-dispatcher",
+    persona: "operations",
     painId: "employee-assignment",
+    angle: "Einsatzplanung ohne Zuruf und Whiteboard",
+    proof: null,
     cta: "„Soll ich Ihnen die Prozessskizze schicken?“",
     channel: "linkedin",
     contacts: 18,
     replies: 5,
     positiveReplies: 3,
     meetings: 1,
+    qualifiedOpps: 1,
+    proposals: 0,
+    won: 0,
+    revenue: 0,
   },
 ];
 
@@ -137,6 +183,9 @@ function bundleOf(r: ResearchResult): AccountBundle {
     drafts: r.drafts,
     tasks: r.tasks,
     triggers: r.triggers,
+    opportunity: r.opportunity ?? null,
+    facts: r.facts ?? [],
+    openQuestions: r.openQuestions ?? [],
   };
 }
 
@@ -255,6 +304,23 @@ export class MemoryStore implements Store {
   async listPlays(): Promise<Play[]> {
     await ensureSeed();
     return [...state().plays];
+  }
+
+  async addMemory(entry: Omit<MemoryEntry, "id" | "createdAt">): Promise<MemoryEntry> {
+    await ensureSeed();
+    const created: MemoryEntry = {
+      ...entry,
+      id: `mem_${Date.now().toString(36)}${Math.floor(Math.random() * 1e4).toString(36)}`,
+      createdAt: new Date().toISOString(),
+    };
+    state().memory.push(created);
+    return created;
+  }
+
+  async listMemory(companyId?: string): Promise<MemoryEntry[]> {
+    await ensureSeed();
+    const all = state().memory;
+    return companyId ? all.filter((m) => m.companyId === companyId) : [...all];
   }
 
   async listSuppression(): Promise<SuppressionEntry[]> {
